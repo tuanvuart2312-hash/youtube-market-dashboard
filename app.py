@@ -1570,7 +1570,7 @@ video_options = {
 selected_label = st.selectbox("Chọn 1 video muốn xem bản chép lời, bản dịch & bình luận:", list(video_options.keys()))
 selected_vid_id = video_options[selected_label]
 
-        if st.button("🔍 Tải Bản Chép Lời, Dịch Tiếng Việt & Top 25 Bình Luận"):
+if st.button("🔍 Tải Bản Chép Lời, Dịch Tiếng Việt & Top 25 Bình Luận"):
             with st.spinner("Đang kéo bản chép lời YouTube, dịch tiếng Việt và tải bình luận..."):
                 raw_tr = fetch_youtube_transcript_with_timestamps(selected_vid_id)
                 if raw_tr:
