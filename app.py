@@ -1521,7 +1521,7 @@ def fetch_youtube_transcript_with_timestamps(video_id: str) -> str:
 
             return ""
 
-        def translate_transcript_to_vi(text: str, gemini_api_key: str = "") -> str:
+def translate_transcript_to_vi(text: str, gemini_api_key: str = "") -> str:
             """Dịch bản chép lời sang tiếng Việt, giữ mốc thời gian nếu có."""
             if not text.strip():
                 return ""
