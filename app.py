@@ -1,3 +1,4 @@
+import base64
 import streamlit as st
 import streamlit.components.v1 as components
 from googleapiclient.discovery import build
@@ -25,6 +26,7 @@ TEAM_B64 = "iVBORw0KGgoAAAANSUhEUgAAA3AAAAEGCAYAAAAkDnciAAEAAElEQVR42uxdd5xcVfX/
 CHAT_FILE = "camxi_team_chat.json"
 NOTES_FILE = "camxi_update_notes.json"
 PRESENCE_FILE = "camxi_online_presence.json"
+CONFIG_FILE = "camxi_app_config.json"
 ONLINE_TIMEOUT_SECONDS = 25
 
 DEFAULT_SHARED_EMAILS = [
@@ -44,6 +46,85 @@ ADMIN_EMAILS = {
     "nphphuong1201@gmail.com",
     "tuanvu.art2312@gmail.com"
 }
+
+DEFAULT_MY_CHANNELS_LIST = [
+    "https://www.youtube.com/@ChucNguyenLittleLife",
+    "https://www.youtube.com/@AnThusDiary"
+]
+
+DEFAULT_COMPETITORS_LIST = [
+    "@Ting-DailylifeinChina",
+    "@HueHueLife",
+    "@LinhLinhLife",
+    "@ThusLife"
+]
+
+DEFAULT_NICHE_QUERY = '("tiny apartment" | "budget makeover" | "solo living" | "small apartment") (Vietnam | China | "in Vietnam" | "in China")'
+
+def sync_file_to_github(filepath, content_str, commit_msg):
+    """Tự động đồng bộ file JSON lên GitHub repo nếu có cấu hình GITHUB_TOKEN & GITHUB_REPO trong Streamlit Secrets (giúp lưu vĩnh viễn kể cả khi Streamlit Cloud reboot)."""
+    gh_token = st.secrets.get("GITHUB_TOKEN", "")
+    gh_repo = st.secrets.get("GITHUB_REPO", "")  # ví dụ: "username/youtube-market-dashboard"
+    gh_branch = st.secrets.get("GITHUB_BRANCH", "main")
+    if not gh_token or not gh_repo:
+        return False, "no_github_secret"
+    api_url = f"https://api.github.com/repos/{gh_repo}/contents/{filepath}"
+    headers = {
+        "Authorization": f"Bearer {gh_token}",
+        "Accept": "application/vnd.github+json"
+    }
+    try:
+        sha = None
+        get_resp = requests.get(api_url, headers=headers, params={"ref": gh_branch}, timeout=10)
+        if get_resp.status_code == 200:
+            sha = get_resp.json().get("sha")
+        payload = {
+            "message": commit_msg,
+            "content": base64.b64encode(content_str.encode("utf-8")).decode("utf-8"),
+            "branch": gh_branch
+        }
+        if sha:
+            payload["sha"] = sha
+        put_resp = requests.put(api_url, headers=headers, json=payload, timeout=15)
+        return (put_resp.status_code in [200, 201]), f"HTTP {put_resp.status_code}"
+    except Exception as e:
+        return False, str(e)
+
+def load_app_config():
+    default_cfg = {
+        "my_channels": list(DEFAULT_MY_CHANNELS_LIST),
+        "competitor_channels": list(DEFAULT_COMPETITORS_LIST),
+        "niche_query": DEFAULT_NICHE_QUERY,
+        "strict_origin": True,
+        "days_ago": 7,
+        "top_n": 50,
+        "shared_emails": list(DEFAULT_SHARED_EMAILS)
+    }
+    data = load_json_data(CONFIG_FILE, default_cfg)
+    if not isinstance(data, dict):
+        return default_cfg
+    for k, v in default_cfg.items():
+        if k not in data:
+            data[k] = v
+    return data
+
+def save_app_config(cfg, commit_msg="Update CAMXI dashboard config"):
+    save_json_data(CONFIG_FILE, cfg)
+    try:
+        json_str = json.dumps(cfg, ensure_ascii=False, indent=2)
+        sync_file_to_github(CONFIG_FILE, json_str, commit_msg)
+    except Exception:
+        pass
+
+def parse_channel_lines(raw_text):
+    lines = []
+    seen = set()
+    for line in raw_text.splitlines():
+        clean = line.strip()
+        if clean and clean.lower() not in seen:
+            seen.add(clean.lower())
+            lines.append(clean)
+    return lines
 
 def load_json_data(filepath, default_data):
     if os.path.exists(filepath):
@@ -550,8 +631,9 @@ def render_team_workspace():
     if "verified_mail_session" not in st.session_state:
         st.session_state["verified_mail_session"] = None
 
+    app_cfg = load_app_config()
     if "locked_shared_emails" not in st.session_state:
-        st.session_state["locked_shared_emails"] = list(DEFAULT_SHARED_EMAILS)
+        st.session_state["locked_shared_emails"] = list(app_cfg.get("shared_emails", DEFAULT_SHARED_EMAILS))
 
     verified_email = st.session_state.get("verified_mail_session")
     is_page_admin = (verified_email in ADMIN_EMAILS)
@@ -574,7 +656,10 @@ def render_team_workspace():
                 parsed_new = parse_email_list(admin_raw_emails)
                 if parsed_new:
                     st.session_state["locked_shared_emails"] = parsed_new
-                    st.success("Đã cập nhật danh sách email thành công!")
+                    cur_cfg = load_app_config()
+                    cur_cfg["shared_emails"] = parsed_new
+                    save_app_config(cur_cfg, "Update shared emails list")
+                    st.success("Đã lưu cố định danh sách email thành công!")
                     st.rerun()
                 else:
                     st.error("Danh sách email không hợp lệ!")
@@ -746,31 +831,70 @@ with st.sidebar:
         yt_key = st.text_input("YouTube API Key", value=default_yt_key, type="password")
         gemini_key = st.text_input("Gemini API Key (Tùy chọn)", value=default_gemini_key, type="password")
 
+    saved_cfg = load_app_config()
+
     st.subheader("🏠 Kênh Của Tôi (So Sánh Benchmark)")
-    default_my_channels = (
-        "https://www.youtube.com/@ChucNguyenLittleLife\n"
-        "https://www.youtube.com/@AnThusDiary"
+    default_my_channels = "\n".join(saved_cfg.get("my_channels", DEFAULT_MY_CHANNELS_LIST))
+    my_channel_handles = st.text_area(
+        "Link / Handle kênh nhà",
+        value=default_my_channels,
+        height=80,
+        key="sidebar_my_channels"
     )
-    my_channel_handles = st.text_area("Link / Handle kênh nhà", value=default_my_channels, height=75)
 
     st.subheader("1️⃣ Kênh Đối Thủ Theo Dõi")
-    default_competitors = (
-        "@Ting-DailylifeinChina\n"
-        "@HueHueLife\n"
-        "@LinhLinhLife\n"
-        "@ThusLife"
+    default_competitors = "\n".join(saved_cfg.get("competitor_channels", DEFAULT_COMPETITORS_LIST))
+    competitor_handles = st.text_area(
+        "Danh sách Handle kênh đối thủ (VN / TQ)",
+        value=default_competitors,
+        height=140,
+        key="sidebar_competitor_channels"
     )
-    competitor_handles = st.text_area("Danh sách Handle kênh đối thủ (VN / TQ)", value=default_competitors, height=100)
 
     st.subheader("2️⃣ Bộ Lọc Thị Trường Mỹ")
     niche_queries = st.text_input(
         "Từ khóa ngách",
-        value='("tiny apartment" | "budget makeover" | "solo living" | "small apartment") (Vietnam | China | "in Vietnam" | "in China")'
+        value=saved_cfg.get("niche_query", DEFAULT_NICHE_QUERY),
+        key="sidebar_niche_query"
     )
-    strict_origin = st.checkbox("Chỉ lọc creator Việt Nam & Trung Quốc", value=True)
-    days_ago = st.slider("Video đăng trong (ngày qua)", 1, 30, 7)
-    top_n = st.number_input("Số lượng video xếp hạng", 10, 50, 50)
-    run_btn = st.button("🚀 Quét & So Sánh Dữ Liệu", type="primary", use_container_width=True)
+    strict_origin = st.checkbox(
+        "Chỉ lọc creator Việt Nam & Trung Quốc",
+        value=bool(saved_cfg.get("strict_origin", True)),
+        key="sidebar_strict_origin"
+    )
+    days_ago = st.slider(
+        "Video đăng trong (ngày qua)",
+        1, 30,
+        int(saved_cfg.get("days_ago", 7)),
+        key="sidebar_days_ago"
+    )
+    top_n = st.number_input(
+        "Số lượng video xếp hạng",
+        10, 50,
+        int(saved_cfg.get("top_n", 50)),
+        key="sidebar_top_n"
+    )
+
+    sb_col1, sb_col2 = st.columns([1.2, 1])
+    with sb_col1:
+        run_btn = st.button("🚀 Quét & Lưu", type="primary", use_container_width=True)
+    with sb_col2:
+        save_cfg_btn = st.button("💾 Lưu Kênh", use_container_width=True)
+
+    if save_cfg_btn or run_btn:
+        updated_cfg = load_app_config()
+        updated_cfg["my_channels"] = parse_channel_lines(my_channel_handles)
+        updated_cfg["competitor_channels"] = parse_channel_lines(competitor_handles)
+        updated_cfg["niche_query"] = niche_queries.strip() or DEFAULT_NICHE_QUERY
+        updated_cfg["strict_origin"] = bool(strict_origin)
+        updated_cfg["days_ago"] = int(days_ago)
+        updated_cfg["top_n"] = int(top_n)
+        save_app_config(updated_cfg, "Update tracked YouTube channels & filters")
+        if save_cfg_btn:
+            st.success(
+                f"✅ Đã lưu {len(updated_cfg['my_channels'])} kênh nhà & "
+                f"{len(updated_cfg['competitor_channels'])} kênh đối thủ!"
+            )
 
 if run_btn:
     if not yt_key:
