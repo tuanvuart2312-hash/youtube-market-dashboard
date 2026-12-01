@@ -1377,7 +1377,7 @@ if "market_df" in st.session_state:
 
 st.subheader("2️⃣ Bản Chép Lời YouTube (Transcript), Bản Dịch Tiếng Việt & Bình Luận")
 
-        def _format_ts(seconds_val) -> str:
+    def _format_ts(seconds_val) -> str:
             try:
                 sec = int(float(seconds_val))
                 if sec < 0:
