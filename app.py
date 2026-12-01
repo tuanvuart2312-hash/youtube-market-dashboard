@@ -1598,7 +1598,7 @@ if st.button("🔍 Tải Bản Chép Lời, Dịch Tiếng Việt & Top 25 Bình
                 st.session_state["translated_transcript_vi"] = translated_vi_text
                 st.session_state["raw_comments"] = comments_list
 
-        if "raw_transcript" in st.session_state:
+if "raw_transcript" in st.session_state:
             tr_col1, tr_col2 = st.columns(2)
             with tr_col1:
                 with st.expander("📄 Bản chép lời gốc của YouTube (Transcript)", expanded=True):
