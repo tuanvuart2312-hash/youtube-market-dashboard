@@ -1375,7 +1375,7 @@ if "market_df" in st.session_state:
 
         st.divider()
 
-       st.subheader("2️⃣ Bản Chép Lời YouTube (Transcript), Bản Dịch Tiếng Việt & Bình Luận")
+st.subheader("2️⃣ Bản Chép Lời YouTube (Transcript), Bản Dịch Tiếng Việt & Bình Luận")
 
         def _format_ts(seconds_val) -> str:
             try:
