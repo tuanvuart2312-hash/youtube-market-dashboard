@@ -1375,50 +1375,74 @@ if "market_df" in st.session_state:
 
         st.divider()
 
-        st.subheader("2️⃣ Chép Lời YouTube (Transcript), Bản Dịch Tiếng Việt & Bình Luận Khán Giả Mỹ")
+       st.subheader("2️⃣ Bản Chép Lời YouTube (Transcript), Bản Dịch Tiếng Việt & Bình Luận")
 
-        def fetch_youtube_transcript_text(video_id: str) -> str:
-            """Lấy đoạn chép lời/phụ đề của YouTube theo nhiều phương án để tăng tỷ lệ lấy được."""
-            # Cách 1: Thử youtube_transcript_api (tương thích cả API cũ & API mới)
+        def _format_ts(seconds_val) -> str:
+            try:
+                sec = int(float(seconds_val))
+                if sec < 0:
+                    sec = 0
+                h = sec // 3600
+                m = (sec % 3600) // 60
+                s = sec % 60
+                return f"{h}:{m:02d}:{s:02d}" if h > 0 else f"{m}:{s:02d}"
+            except Exception:
+                return ""
+
+        def fetch_youtube_transcript_with_timestamps(video_id: str) -> str:
+            """Kéo bản chép lời YouTube kèm mốc thời gian (giống panel Bản chép lời trên YouTube)."""
+            import html as html_lib
+
+            # 1. Thử youtube_transcript_api (hỗ trợ cả phiên bản mới và cũ)
             try:
                 api = YouTubeTranscriptApi()
                 if hasattr(api, "fetch"):
                     fetched = api.fetch(video_id, languages=["en", "en-US", "en-GB", "vi", "zh-Hans", "zh-Hant"])
-                    parts = []
+                    lines = []
                     for seg in fetched:
                         txt = getattr(seg, "text", None)
+                        start = getattr(seg, "start", None)
                         if txt is None and isinstance(seg, dict):
                             txt = seg.get("text", "")
-                        if txt:
-                            parts.append(str(txt).strip())
-                    if parts:
-                        return " ".join(parts)
+                            start = seg.get("start")
+                        clean_txt = re.sub(r"\s+", " ", html_lib.unescape(str(txt or ""))).strip()
+                        if clean_txt:
+                            ts = _format_ts(start)
+                            lines.append(f"[{ts}] {clean_txt}" if ts else clean_txt)
+                    if lines:
+                        return "\n".join(lines)
             except Exception:
                 pass
 
             try:
-                transcript_list = YouTubeTranscriptApi.get_transcript(
+                raw_list = YouTubeTranscriptApi.get_transcript(
                     video_id, languages=["en", "en-US", "en-GB", "vi", "zh-Hans", "zh-Hant"]
                 )
-                parts = [item.get("text", "").strip() for item in transcript_list if item.get("text")]
-                if parts:
-                    return " ".join(parts)
+                lines = []
+                for item in raw_list:
+                    clean_txt = re.sub(r"\s+", " ", html_lib.unescape(str(item.get("text", "")))).strip()
+                    if clean_txt:
+                        ts = _format_ts(item.get("start"))
+                        lines.append(f"[{ts}] {clean_txt}" if ts else clean_txt)
+                if lines:
+                    return "\n".join(lines)
             except Exception:
                 pass
 
-            # Cách 2: Đọc trang watch của YouTube để tìm captionTracks (timedtext) nếu có phụ đề/auto-caption
+            # 2. Fallback qua YouTube InnerTube (player + get_transcript) giống bảng "Bản chép lời"
             try:
-                watch_url = f"https://www.youtube.com/watch?v={video_id}"
-                headers = {
-                    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
-                    "Accept-Language": "en-US,en;q=0.9,vi;q=0.8"
+                session = requests.Session()
+                web_headers = {
+                    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36",
+                    "Accept-Language": "en-US,en;q=0.9,vi;q=0.8",
                 }
-                html = requests.get(watch_url, headers=headers, timeout=15).text
-                match = re.search(r'"captionTracks"\s*:\s*(\[.*?\])', html)
-                if match:
-                    tracks = json.loads(match.group(1))
+                watch_html = session.get(f"https://www.youtube.com/watch?v={video_id}", headers=web_headers, timeout=15).text
+
+                # Thử đọc trực tiếp captionTracks nếu có baseUrl
+                cap_match = re.search(r'"captionTracks"\s*:\s*(\[.*?\])', watch_html)
+                if cap_match:
+                    tracks = json.loads(cap_match.group(1))
                     if tracks:
-                        # Ưu tiên tiếng Anh, sau đó tiếng Việt, hoặc track đầu tiên có sẵn
                         chosen = None
                         for pref in ("en", "vi"):
                             for tr in tracks:
@@ -1427,48 +1451,92 @@ if "market_df" in st.session_state:
                                     break
                             if chosen:
                                 break
-                        if not chosen:
-                            chosen = tracks[0]
-
-                        base_url = chosen.get("baseUrl", "")
+                        chosen = chosen or tracks[0]
+                        base_url = html_lib.unescape(chosen.get("baseUrl", ""))
                         if base_url:
-                            cap_resp = requests.get(base_url, headers=headers, timeout=15)
+                            if "fmt=" not in base_url:
+                                base_url += "&fmt=json3"
+                            cap_resp = session.get(base_url, headers=web_headers, timeout=15)
                             if cap_resp.status_code == 200 and cap_resp.text.strip():
-                                raw_xml = cap_resp.text
-                                # Hỗ trợ cả định dạng XML cũ (<text ...>) và định dạng srv3/json3
-                                xml_texts = re.findall(r"<text[^>]*>(.*?)</text>", raw_xml, flags=re.DOTALL)
-                                if xml_texts:
-                                    cleaned = [
-                                        re.sub(r"\s+", " ", re.sub(r"<[^>]+>", "", html_unescape(t))).strip()
-                                        for t in xml_texts
-                                    ]
-                                    cleaned = [c for c in cleaned if c]
-                                    if cleaned:
-                                        return " ".join(cleaned)
+                                try:
+                                    jdata = cap_resp.json()
+                                    lines = []
+                                    for ev in jdata.get("events", []):
+                                        start_ms = ev.get("tStartMs")
+                                        segs = ev.get("segs", [])
+                                        txt = "".join([s.get("utf8", "") for s in segs])
+                                        clean_txt = re.sub(r"\s+", " ", html_lib.unescape(txt)).strip()
+                                        if clean_txt and clean_txt != "\n":
+                                            ts = _format_ts((start_ms or 0) / 1000) if start_ms is not None else ""
+                                            lines.append(f"[{ts}] {clean_txt}" if ts else clean_txt)
+                                    if lines:
+                                        return "\n".join(lines)
+                                except Exception:
+                                    xml_matches = re.findall(r'<text([^>]*)>(.*?)</text>', cap_resp.text, flags=re.DOTALL)
+                                    lines = []
+                                    for attrs, inner in xml_matches:
+                                        st_m = re.search(r'start="([\d.]+)"', attrs)
+                                        ts = _format_ts(st_m.group(1)) if st_m else ""
+                                        clean_txt = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", "", html_lib.unescape(inner))).strip()
+                                        if clean_txt:
+                                            lines.append(f"[{ts}] {clean_txt}" if ts else clean_txt)
+                                    if lines:
+                                        return "\n".join(lines)
+
+                # Gọi InnerTube get_transcript nếu trang có key & continuation
+                key_m = re.search(r'"INNERTUBE_API_KEY"\s*:\s*"([^"]+)"', watch_html)
+                ctx_m = re.search(r'"INNERTUBE_CONTEXT"\s*:\s*(\{.*?\})\s*,\s*"INNERTUBE_CONTEXT_CLIENT_NAME"', watch_html)
+                if key_m:
+                    api_key_yt = key_m.group(1)
+                    innertube_ctx = json.loads(ctx_m.group(1)) if ctx_m else {
+                        "client": {"clientName": "WEB", "clientVersion": "2.20260101.01.00", "hl": "en", "gl": "US"}
+                    }
+                    player_resp = session.post(
+                        f"https://www.youtube.com/youtubei/v1/player?key={api_key_yt}",
+                        headers={**web_headers, "Content-Type": "application/json"},
+                        json={"context": innertube_ctx, "videoId": video_id},
+                        timeout=15
+                    )
+                    if player_resp.status_code == 200:
+                        p_json = player_resp.json()
+                        p_tracks = (
+                            p_json.get("captions", {})
+                            .get("playerCaptionsTracklistRenderer", {})
+                            .get("captionTracks", [])
+                        )
+                        if p_tracks:
+                            chosen = next((t for t in p_tracks if str(t.get("languageCode", "")).startswith("en")), p_tracks[0])
+                            b_url = html_lib.unescape(chosen.get("baseUrl", "")) + "&fmt=json3"
+                            c_r = session.get(b_url, headers=web_headers, timeout=15)
+                            if c_r.status_code == 200:
+                                lines = []
+                                for ev in c_r.json().get("events", []):
+                                    txt = "".join([s.get("utf8", "") for s in ev.get("segs", [])])
+                                    clean_txt = re.sub(r"\s+", " ", html_lib.unescape(txt)).strip()
+                                    if clean_txt:
+                                        ts = _format_ts((ev.get("tStartMs") or 0) / 1000)
+                                        lines.append(f"[{ts}] {clean_txt}" if ts else clean_txt)
+                                if lines:
+                                    return "\n".join(lines)
             except Exception:
                 pass
 
             return ""
 
-        def html_unescape(s: str) -> str:
-            import html
-            return html.unescape(s)
-
         def translate_transcript_to_vi(text: str, gemini_api_key: str = "") -> str:
-            """Dịch đoạn chép lời sang tiếng Việt (ưu tiên Gemini AI nếu có key, fallback Google Translate)."""
+            """Dịch bản chép lời sang tiếng Việt, giữ mốc thời gian nếu có."""
             if not text.strip():
                 return ""
 
-            # Chia đoạn nhỏ để không vượt giới hạn độ dài khi dịch
-            chunk_size = 2500
+            chunk_size = 2400
             chunks = [text[i:i + chunk_size] for i in range(0, len(text), chunk_size)]
 
             if gemini_api_key:
                 translated_chunks = []
-                for idx_c, ch in enumerate(chunks, 1):
+                for ch in chunks:
                     prompt_tr = (
-                        "Dịch tự nhiên, mạch lạc đoạn chép lời (transcript) video YouTube dưới đây sang tiếng Việt. "
-                        "Giữ nguyên ý nghĩa, thuật ngữ, số đo/giá tiền, không thêm lời bình luận ngoài lề:\n\n"
+                        "Dịch tự nhiên, mạch lạc bản chép lời video YouTube dưới đây sang tiếng Việt. "
+                        "Giữ nguyên các mốc thời gian dạng [0:00], số đo, giá tiền, không thêm lời bình luận ngoài lề:\n\n"
                         f"{ch}"
                     )
                     res_ai = ask_gemini(gemini_api_key, prompt_tr)
@@ -1479,7 +1547,6 @@ if "market_df" in st.session_state:
                 if translated_chunks:
                     return "\n\n".join(translated_chunks)
 
-            # Fallback dịch tự động nếu chưa cấu hình Gemini API Key hoặc Gemini đang bận
             vi_parts = []
             for ch in chunks:
                 try:
@@ -1502,18 +1569,18 @@ if "market_df" in st.session_state:
             f"Top {r['Top']} [{r['Phân loại']}]: {r['Tiêu đề Video']} ({r['Lượt xem']:,} views)": r["Video ID"]
             for _, r in df.iterrows()
         }
-        selected_label = st.selectbox("Chọn 1 video muốn xem chép lời, bản dịch & bình luận:", list(video_options.keys()))
+        selected_label = st.selectbox("Chọn 1 video muốn xem bản chép lời, bản dịch & bình luận:", list(video_options.keys()))
         selected_vid_id = video_options[selected_label]
 
-        if st.button("🔍 Tải Chép Lời, Dịch Tiếng Việt & Top 25 Bình Luận"):
-            with st.spinner("Đang lấy đoạn chép lời YouTube, dịch tiếng Việt và tải bình luận..."):
-                raw_tr = fetch_youtube_transcript_text(selected_vid_id)
+        if st.button("🔍 Tải Bản Chép Lời, Dịch Tiếng Việt & Top 25 Bình Luận"):
+            with st.spinner("Đang kéo bản chép lời YouTube, dịch tiếng Việt và tải bình luận..."):
+                raw_tr = fetch_youtube_transcript_with_timestamps(selected_vid_id)
                 if raw_tr:
-                    transcript_text = raw_tr[:15000]
+                    transcript_text = raw_tr[:18000]
                     translated_vi_text = translate_transcript_to_vi(transcript_text, gemini_api_key=gemini_key)
                 else:
-                    transcript_text = "(Video này không bật phụ đề / chép lời trên YouTube hoặc Vlog ASMR không lời)."
-                    translated_vi_text = "(Không có đoạn chép lời để dịch sang tiếng Việt)."
+                    transcript_text = "(YouTube không trả về bản chép lời cho video này hoặc đang chặn truy cập phụ đề từ máy chủ)."
+                    translated_vi_text = "(Không có bản chép lời để dịch sang tiếng Việt)."
 
                 comments_list = []
                 try:
@@ -1536,11 +1603,11 @@ if "market_df" in st.session_state:
         if "raw_transcript" in st.session_state:
             tr_col1, tr_col2 = st.columns(2)
             with tr_col1:
-                with st.expander("📄 Đoạn chép lời gốc của YouTube (Transcript)", expanded=True):
-                    st.write(st.session_state["raw_transcript"])
+                with st.expander("📄 Bản chép lời gốc của YouTube (Transcript)", expanded=True):
+                    st.text(st.session_state["raw_transcript"])
             with tr_col2:
                 with st.expander("🇻🇳 Bản dịch tiếng Việt", expanded=True):
-                    st.write(st.session_state.get("translated_transcript_vi", ""))
+                    st.text(st.session_state.get("translated_transcript_vi", ""))
 
             with st.expander("💬 Top bình luận nổi bật từ khán giả", expanded=True):
                 for idx, cmt in enumerate(st.session_state["raw_comments"], 1):
