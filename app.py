@@ -1429,7 +1429,7 @@ st.subheader("2️⃣ Bản Chép Lời YouTube (Transcript), Bản Dịch Tiế
             except Exception:
                 pass
 
-            # 2. Fallback qua YouTube InnerTube (player + get_transcript) giống bảng "Bản chép lời"
+            # 2. Fallback qua YouTube InnerTube (player + captionTracks) giống bảng "Bản chép lời"
             try:
                 session = requests.Session()
                 web_headers = {
@@ -1438,7 +1438,6 @@ st.subheader("2️⃣ Bản Chép Lời YouTube (Transcript), Bản Dịch Tiế
                 }
                 watch_html = session.get(f"https://www.youtube.com/watch?v={video_id}", headers=web_headers, timeout=15).text
 
-                # Thử đọc trực tiếp captionTracks nếu có baseUrl
                 cap_match = re.search(r'"captionTracks"\s*:\s*(\[.*?\])', watch_html)
                 if cap_match:
                     tracks = json.loads(cap_match.group(1))
@@ -1483,7 +1482,6 @@ st.subheader("2️⃣ Bản Chép Lời YouTube (Transcript), Bản Dịch Tiế
                                     if lines:
                                         return "\n".join(lines)
 
-                # Gọi InnerTube get_transcript nếu trang có key & continuation
                 key_m = re.search(r'"INNERTUBE_API_KEY"\s*:\s*"([^"]+)"', watch_html)
                 ctx_m = re.search(r'"INNERTUBE_CONTEXT"\s*:\s*(\{.*?\})\s*,\s*"INNERTUBE_CONTEXT_CLIENT_NAME"', watch_html)
                 if key_m:
