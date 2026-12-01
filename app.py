@@ -1567,7 +1567,7 @@ video_options = {
             f"Top {r['Top']} [{r['Phân loại']}]: {r['Tiêu đề Video']} ({r['Lượt xem']:,} views)": r["Video ID"]
             for _, r in df.iterrows()
         }
-        selected_label = st.selectbox("Chọn 1 video muốn xem bản chép lời, bản dịch & bình luận:", list(video_options.keys()))
+selected_label = st.selectbox("Chọn 1 video muốn xem bản chép lời, bản dịch & bình luận:", list(video_options.keys()))
         selected_vid_id = video_options[selected_label]
 
         if st.button("🔍 Tải Bản Chép Lời, Dịch Tiếng Việt & Top 25 Bình Luận"):
