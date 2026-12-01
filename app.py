@@ -1389,7 +1389,7 @@ def _format_ts(seconds_val) -> str:
             except Exception:
                 return ""
 
-        def fetch_youtube_transcript_with_timestamps(video_id: str) -> str:
+def fetch_youtube_transcript_with_timestamps(video_id: str) -> str:
             """Kéo bản chép lời YouTube kèm mốc thời gian (giống panel Bản chép lời trên YouTube)."""
             import html as html_lib
 
