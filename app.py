@@ -1563,7 +1563,7 @@ def translate_transcript_to_vi(text: str, gemini_api_key: str = "") -> str:
                     vi_parts.append(ch)
             return "\n\n".join([p for p in vi_parts if p])
 
-        video_options = {
+video_options = {
             f"Top {r['Top']} [{r['Phân loại']}]: {r['Tiêu đề Video']} ({r['Lượt xem']:,} views)": r["Video ID"]
             for _, r in df.iterrows()
         }
