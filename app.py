@@ -1412,7 +1412,7 @@ with tab3:
             st.dataframe(cluster_df, use_container_width=True)
 
             prices, sizes = extract_hooks(df)
-        col_a, col_b = st.columns(2)
+            col_a, col_b = st.columns(2)
         with col_a:
             st.info("💰 **Con số chi phí hút view trong tiêu đề:** " + (", ".join([f"{k} ({v} vid)" for k, v in prices]) if prices else "Không có số tiền cụ thể"))
         with col_b:
