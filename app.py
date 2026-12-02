@@ -1296,7 +1296,69 @@ if "market_df" in st.session_state:
             )
         else:
             st.warning("Hai kênh của bạn chưa có video nào đăng mới trong khoảng ngày đã chọn. Hãy thử kéo thanh trượt 'Video đăng trong (ngày qua)' lên 14 hoặc 30 ngày rồi bấm Quét lại!")
+st.divider()
+        st.subheader("📏 1. Bảng Tiêu Chuẩn CTR Và % Xem Hết Theo Quy Luật Thuật Toán")
+        st.caption(
+            "Áp dụng chuẩn hóa cho định dạng video dài 30 – 40 phút thuộc nhóm "
+            "Lifestyle / Silent Vlog / Home Living thị trường quốc tế"
+        )
 
+        ctr_benchmark_data = [
+            {
+                "Giai đoạn thuật toán & Quy mô Sub": "Giai đoạn 1: Khởi tạo (0 – 1.000 Sub)",
+                "Độ rộng tệp hiển thị (Impressions Funnel)": "Tệp siêu hẹp (Core Interest): Chỉ phân phối cho người có lịch sử tìm kiếm/xem trùng khớp >85% với từ khóa video.",
+                "Chỉ số CTR chuẩn đề xuất": "7.5% – 10.0%",
+                "Tỷ lệ xem hết chuẩn (APV %)": "20% – 25%",
+                "Thời lượng xem TB quy đổi (AVD)": "6 – 10 phút",
+                "Cơ chế vận hành của thuật toán": "Lượt hiển thị thấp (dưới 10K) nhưng độ khớp cao nên CTR phải đạt ngưỡng cao để chứng minh tín hiệu giữ chân ban đầu."
+            },
+            {
+                "Giai đoạn thuật toán & Quy mô Sub": "Giai đoạn 2: Mở rộng (1.000 – 10.000 Sub)",
+                "Độ rộng tệp hiển thị (Impressions Funnel)": "Tệp đồng tâm lớp 1 (Adjacent Interest): Đẩy lên Trang chủ (Browse) cho nhóm khán giả thích các chủ đề liên quan (dọn dẹp, tối giản, châu Á).",
+                "Chỉ số CTR chuẩn đề xuất": "6.0% – 7.5%",
+                "Tỷ lệ xem hết chuẩn (APV %)": "25% – 30%",
+                "Thời lượng xem TB quy đổi (AVD)": "8 – 12 phút",
+                "Cơ chế vận hành của thuật toán": "Lượt hiển thị tăng 5–10 lần làm CTR giảm tự nhiên; thuật toán chuyển trọng tâm sang đo lường khả năng giữ chân người lạ."
+            },
+            {
+                "Giai đoạn thuật toán & Quy mô Sub": "Giai đoạn 3: Bứt phá (10.000 – 50.000 Sub)",
+                "Độ rộng tệp hiển thị (Impressions Funnel)": "Tệp đề xuất chéo (Suggested Graph): Gợi ý trực tiếp bên cạnh các video triệu view của các kênh lớn cùng ngách.",
+                "Chỉ số CTR chuẩn đề xuất": "5.0% – 6.2%",
+                "Tỷ lệ xem hết chuẩn (APV %)": "28% – 35%",
+                "Thời lượng xem TB quy đổi (AVD)": "9 – 14 phút",
+                "Cơ chế vận hành của thuật toán": "Khán giả đang xem video khác nên tỷ lệ nhấp giảm xuống, bù lại chất lượng phiên xem (AVD) phải cao để thắng các đối thủ cạnh tranh trực diện."
+            },
+            {
+                "Giai đoạn thuật toán & Quy mô Sub": "Giai đoạn 4: Đại chúng (50.000 – 100.000+ Sub)",
+                "Độ rộng tệp hiển thị (Impressions Funnel)": "Tệp phủ rộng (Broad Home Feed): Phân phối đại trà trên Trang chủ cho người dùng có hành vi xem video dài thư giãn.",
+                "Chỉ số CTR chuẩn đề xuất": "4.0% – 5.2%",
+                "Tỷ lệ xem hết chuẩn (APV %)": "30% – 38%+",
+                "Thời lượng xem TB quy đổi (AVD)": "10 – 15+ phút",
+                "Cơ chế vận hành của thuật toán": "Quy mô hiển thị hàng trăm nghìn đến hàng triệu lượt; thuật toán ưu tiên tối đa tổng số phút giữ chân trên mỗi lần hiển thị (CTR × AVD)."
+            }
+        ]
+
+        benchmark_df = pd.DataFrame(ctr_benchmark_data)
+        stage_filter = st.selectbox(
+            "Lọc nhanh giai đoạn thuật toán:",
+            ["Tất cả giai đoạn"] + benchmark_df["Giai đoạn thuật toán & Quy mô Sub"].tolist(),
+            key="ctr_stage_filter"
+        )
+        display_bench_df = (
+            benchmark_df if stage_filter == "Tất cả giai đoạn"
+            else benchmark_df[benchmark_df["Giai đoạn thuật toán & Quy mô Sub"] == stage_filter]
+        )
+        st.dataframe(display_bench_df, use_container_width=True, hide_index=True)
+
+        with st.expander("🧮 Máy tính nhanh chỉ số giữ chân quy đổi (CTR × AVD)", expanded=False):
+            calc_c1, calc_c2, calc_c3 = st.columns(3)
+            with calc_c1:
+                ctr_input = st.number_input("CTR thực tế (%)", min_value=0.0, max_value=100.0, value=6.5, step=0.1, key="calc_ctr")
+            with calc_c2:
+                avd_input = st.number_input("AVD trung bình (phút)", min_value=0.0, max_value=120.0, value=10.5, step=0.5, key="calc_avd")
+            with calc_c3:
+                score_ctr_avd = round(ctr_input * avd_input, 2)
+                st.metric("Điểm CTR × AVD", f"{score_ctr_avd} %·phút")
     with tab3:
         st.subheader("1️⃣ Biểu Đồ Phân Cụm Chủ Đề & Thị Phần Xuất Xứ")
         cluster_df = (
@@ -1373,7 +1435,7 @@ if "market_df" in st.session_state:
             if "macro_result" in st.session_state:
                 st.markdown(st.session_state["macro_result"])
 
-        st.divider()
+st.divider()
 
 st.subheader("2️⃣ Bản Chép Lời YouTube (Transcript), Bản Dịch Tiếng Việt & Bình Luận")
 
