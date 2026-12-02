@@ -1413,9 +1413,9 @@ with tab3:
 
             prices, sizes = extract_hooks(df)
             col_a, col_b = st.columns(2)
-        with col_a:
+    with col_a:
             st.info("💰 **Con số chi phí hút view trong tiêu đề:** " + (", ".join([f"{k} ({v} vid)" for k, v in prices]) if prices else "Không có số tiền cụ thể"))
-        with col_b:
+    with col_b:
             st.info("📐 **Diện tích phòng xuất hiện nhiều:** " + (", ".join([f"{k} ({v} vid)" for k, v in sizes]) if sizes else "Không ghi diện tích cụ thể"))
 
         if gemini_key:
