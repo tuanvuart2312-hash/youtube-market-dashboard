@@ -1303,7 +1303,7 @@ st.caption(
             "Lifestyle / Silent Vlog / Home Living thị trường quốc tế"
         )
 
-        ctr_benchmark_data = [
+ctr_benchmark_data = [
             {
                 "Giai đoạn thuật toán & Quy mô Sub": "Giai đoạn 1: Khởi tạo (0 – 1.000 Sub)",
                 "Độ rộng tệp hiển thị (Impressions Funnel)": "Tệp siêu hẹp (Core Interest): Chỉ phân phối cho người có lịch sử tìm kiếm/xem trùng khớp >85% với từ khóa video.",
@@ -1338,19 +1338,19 @@ st.caption(
             }
         ]
 
-        benchmark_df = pd.DataFrame(ctr_benchmark_data)
-        stage_filter = st.selectbox(
+benchmark_df = pd.DataFrame(ctr_benchmark_data)
+stage_filter = st.selectbox(
             "Lọc nhanh giai đoạn thuật toán:",
             ["Tất cả giai đoạn"] + benchmark_df["Giai đoạn thuật toán & Quy mô Sub"].tolist(),
             key="ctr_stage_filter"
         )
-        display_bench_df = (
+display_bench_df = (
             benchmark_df if stage_filter == "Tất cả giai đoạn"
             else benchmark_df[benchmark_df["Giai đoạn thuật toán & Quy mô Sub"] == stage_filter]
         )
-        st.dataframe(display_bench_df, use_container_width=True, hide_index=True)
+st.dataframe(display_bench_df, use_container_width=True, hide_index=True)
 
-        with st.expander("🧮 Máy tính nhanh chỉ số giữ chân quy đổi (CTR × AVD)", expanded=False):
+with st.expander("🧮 Máy tính nhanh chỉ số giữ chân quy đổi (CTR × AVD)", expanded=False):
             calc_c1, calc_c2, calc_c3 = st.columns(3)
             with calc_c1:
                 ctr_input = st.number_input("CTR thực tế (%)", min_value=0.0, max_value=100.0, value=6.5, step=0.1, key="calc_ctr")
@@ -1359,8 +1359,8 @@ st.caption(
             with calc_c3:
                 score_ctr_avd = round(ctr_input * avd_input, 2)
                 st.metric("Điểm CTR × AVD", f"{score_ctr_avd} %·phút")
-    with tab3:
-        st.subheader("1️⃣ Biểu Đồ Phân Cụm Chủ Đề & Thị Phần Xuất Xứ")
+with tab3:
+st.subheader("1️⃣ Biểu Đồ Phân Cụm Chủ Đề & Thị Phần Xuất Xứ")
         cluster_df = (
             df.groupby("Nhóm Chủ Đề", as_index=False)
             .agg(
