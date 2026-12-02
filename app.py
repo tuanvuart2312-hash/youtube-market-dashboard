@@ -1384,7 +1384,7 @@ with tab3:
             ).properties(title="Tổng Lượt Xem Theo Từng Nhóm Chủ Đề", height=300)
             st.altair_chart(topic_bar, use_container_width=True)
 
-        with t_col2:
+    with t_col2:
             origin_df = (
                 df.groupby("Xuất xứ", as_index=False)
                 .agg(Tổng_View=("Lượt xem", "sum"), Số_Video=("Video ID", "count"), Đột_Phá_TB=("Đột phá (View/Sub)", "mean"))
