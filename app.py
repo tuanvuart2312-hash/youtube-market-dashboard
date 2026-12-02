@@ -1408,7 +1408,7 @@ with tab3:
         ).properties(title="Mức Độ Bùng Nổ Đề Xuất (Hệ Số View/Sub Trung Bình Theo Chủ Đề)", height=260)
     st.altair_chart(outlier_bar, use_container_width=True)
 
-        with st.expander("📋 Bảng số liệu tổng hợp theo nhóm chủ đề", expanded=False):
+    with st.expander("📋 Bảng số liệu tổng hợp theo nhóm chủ đề", expanded=False):
             st.dataframe(cluster_df, use_container_width=True)
 
         prices, sizes = extract_hooks(df)
