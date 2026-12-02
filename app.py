@@ -1418,7 +1418,7 @@ with tab3:
     with col_b:
             st.info("📐 **Diện tích phòng xuất hiện nhiều:** " + (", ".join([f"{k} ({v} vid)" for k, v in sizes]) if sizes else "Không ghi diện tích cụ thể"))
 
-        if gemini_key:
+    if gemini_key:
             if st.button("✨ Nhờ Gemini AI Gợi Ý 5 Tiêu Đề Tiếng Anh Cho Kênh"):
                 with st.spinner("Đang kết nối Gemini AI..."):
                     titles_summary = "\n".join([
