@@ -1372,7 +1372,7 @@ with tab3:
             )
             .sort_values(by="Tổng_Lượt_Xem", ascending=False)
         )
-        cluster_df["View_Trung_Bình"] = cluster_df["View_Trung_Bình"].round(0).astype(int)
+    cluster_df["View_Trung_Bình"] = cluster_df["View_Trung_Bình"].round(0).astype(int)
         cluster_df["Đột_Phá_TB"] = cluster_df["Đột_Phá_TB"].round(2)
 
         t_col1, t_col2 = st.columns([1.4, 1])
