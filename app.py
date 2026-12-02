@@ -1376,7 +1376,7 @@ with tab3:
     cluster_df["Đột_Phá_TB"] = cluster_df["Đột_Phá_TB"].round(2)
 
     t_col1, t_col2 = st.columns([1.4, 1])
-        with t_col1:
+    with t_col1:
             topic_bar = alt.Chart(cluster_df).mark_bar(cornerRadiusTopRight=6, cornerRadiusBottomRight=6, color="#D2851E").encode(
                 x=alt.X("Tổng_Lượt_Xem:Q", title="Tổng lượt xem toàn nhóm chủ đề"),
                 y=alt.Y("Nhóm Chủ Đề:N", sort="-x", title=""),
