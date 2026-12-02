@@ -1406,7 +1406,7 @@ with tab3:
             y=alt.Y("Nhóm Chủ Đề:N", sort="-x", title=""),
             tooltip=["Nhóm Chủ Đề", "Đột_Phá_TB", "View_Trung_Bình", "Số_Video"]
         ).properties(title="Mức Độ Bùng Nổ Đề Xuất (Hệ Số View/Sub Trung Bình Theo Chủ Đề)", height=260)
-        st.altair_chart(outlier_bar, use_container_width=True)
+    st.altair_chart(outlier_bar, use_container_width=True)
 
         with st.expander("📋 Bảng số liệu tổng hợp theo nhóm chủ đề", expanded=False):
             st.dataframe(cluster_df, use_container_width=True)
