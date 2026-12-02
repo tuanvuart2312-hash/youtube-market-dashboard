@@ -1298,7 +1298,7 @@ if "market_df" in st.session_state:
             st.warning("Hai kênh của bạn chưa có video nào đăng mới trong khoảng ngày đã chọn. Hãy thử kéo thanh trượt 'Video đăng trong (ngày qua)' lên 14 hoặc 30 ngày rồi bấm Quét lại!")
 st.divider()
 st.subheader("📏 1. Bảng Tiêu Chuẩn CTR Và % Xem Hết Theo Quy Luật Thuật Toán")
-        st.caption(
+st.caption(
             "Áp dụng chuẩn hóa cho định dạng video dài 30 – 40 phút thuộc nhóm "
             "Lifestyle / Silent Vlog / Home Living thị trường quốc tế"
         )
