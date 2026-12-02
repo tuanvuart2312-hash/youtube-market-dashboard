@@ -1401,7 +1401,7 @@ with tab3:
             ).properties(title="Tỷ Trọng Lượt Xem Theo Xuất Xứ", height=300)
             st.altair_chart(donut_chart, use_container_width=True)
 
-           outlier_bar = alt.Chart(cluster_df).mark_bar(cornerRadiusTopRight=6, cornerRadiusBottomRight=6, color="#2E4C3B").encode(
+            outlier_bar = alt.Chart(cluster_df).mark_bar(cornerRadiusTopRight=6, cornerRadiusBottomRight=6, color="#2E4C3B").encode(
             x=alt.X("Đột_Phá_TB:Q", title="Hệ số đột phá trung bình (View / Sub)"),
             y=alt.Y("Nhóm Chủ Đề:N", sort="-x", title=""),
             tooltip=["Nhóm Chủ Đề", "Đột_Phá_TB", "View_Trung_Bình", "Số_Video"]
